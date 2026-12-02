@@ -19,17 +19,17 @@ function header() {
   const bar = document.createElement("header");
   bar.className = "bar";
   bar.innerHTML = `<a class="brand" href="index.html">OpenWF Guide</a>
-    <nav class="nav">
+    <nav class="bar-center tabs">
       ${link("versions.html", "Versions")}
       <div class="drop">
-        <button type="button" class="drop-btn${inGuides ? " on" : ""}" aria-haspopup="true" aria-expanded="false">Guides <span class="caret">▾</span></button>
+        <button type="button" class="navlink drop-btn${inGuides ? " on" : ""}" aria-haspopup="true" aria-expanded="false">Guides <span class="caret">▾</span></button>
         <div class="drop-menu">${GUIDES.map(([group, pages]) => `<div class="drop-grp">${esc(group)}</div>${pages.map(([href, name]) => link(href, name)).join("")}`).join("")}</div>
       </div>
       ${link("faq.html", "FAQ")}
       ${link("contribute.html", "Contribute")}
       <a href="${DISCORD}" target="_blank" rel="noopener">Discord</a>
     </nav>
-    <div class="bar-right"><a class="bar-btn" href="${BUILDER}">Metadata Patch Builder</a></div>`;
+    <div class="bar-right tabs"><a href="${BUILDER}">Metadata Patch Builder</a></div>`;
   document.body.prepend(bar);
   const drop = $(".drop", bar), btn = $(".drop-btn", bar);
   btn.onclick = (e) => {
@@ -55,7 +55,7 @@ function progress() {
   bar.setAttribute("aria-label", "Progress");
   bar.innerHTML = STEPS.map((s, i) => `<a class="step${i < at ? " done" : ""}${i === at ? " here" : ""}" href="${s.pages[0]}">
       <span class="dot">${i < at ? "✓" : i + 1}</span>
-      <span class="step-txt"><span class="step-name">${esc(s.name)}</span><span class="step-tag ${s.need.toLowerCase()}">${i === at ? "You're here · " : ""}${s.need}</span></span>
+      <span class="step-txt"><span class="step-name">${esc(s.name)}</span><span class="step-tag">${i === at ? "You're here · " : ""}${s.need}</span></span>
     </a>`).join('<span class="step-line"></span>');
   main.prepend(bar);
 }
@@ -84,7 +84,7 @@ function loadUpstream(file, el, title, adjust) {
     }
     if (adjust) adjust(doc);
     el.innerHTML = (title ? `<h1>${esc(title)}</h1>` : "") +
-      `<p class="sub">Loaded live from <a href="https://github.com/spaceninjaserver/about.openwf.io/blob/main/${esc(file)}" target="_blank" rel="noopener">about.openwf.io</a>.</p>` + doc.body.innerHTML;
+      `<p class="muted small">Loaded live from <a href="https://github.com/spaceninjaserver/about.openwf.io/blob/main/${esc(file)}" target="_blank" rel="noopener">about.openwf.io</a>.</p>` + doc.body.innerHTML;
   }).catch((e) => (el.innerHTML = `<p class="status">Could not load this page (${esc(e.message)}).</p>`));
 }
 
@@ -92,7 +92,7 @@ function copyButtons(root = document) {
   for (const code of root.querySelectorAll(".cmd code")) {
     if (code.nextElementSibling?.classList.contains("copy")) continue;
     const b = document.createElement("button");
-    b.className = "copy";
+    b.className = "btn copy";
     b.type = "button";
     b.textContent = "Copy";
     b.onclick = async () => {

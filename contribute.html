@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -63,7 +64,7 @@
           people.push({ login: "battlearmorambassador", avatar: "https://github.com/battlearmorambassador.png?size=96", url: "https://github.com/battlearmorambassador" });
         el.innerHTML = people.map((c) => `<a class="person" href="${esc(c.url)}" target="_blank" rel="noopener">
           <img src="${esc(c.avatar)}${c.avatar.includes("?") ? "&" : "?"}s=96" alt="" loading="lazy">
-          <span><strong>${esc(c.login)}</strong><span class="sub">${c.login.toLowerCase() === "sainan" ? "Original writer" : c.login.toLowerCase() === "battlearmorambassador" ? "Contributor" : "Contributor to the original guide"}</span></span>
+          <span><strong>${esc(c.login)}</strong><span class="muted small">${c.login.toLowerCase() === "sainan" ? "Original writer" : c.login.toLowerCase() === "battlearmorambassador" ? "Contributor" : "Contributor to the original guide"}</span></span>
         </a>`).join("");
         return;
       } catch {

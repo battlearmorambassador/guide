@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,8 +16,8 @@
 <main>
   <h1>Versions</h1>
   <p class="muted">Pick the version you want to download. Steam versions are official releases downloaded from Steam. User installations are full game copies shared by users, which only work with some languages and graphics drivers.</p>
-  <input class="search" id="q" type="search" placeholder="Search by version or update name…" autocomplete="off" spellcheck="false">
-  <div class="filters" id="filters">
+  <input class="input search" id="q" type="search" placeholder="Search by version or update name…" autocomplete="off" spellcheck="false">
+  <div class="filters tabs" id="filters">
     <button type="button" data-f="all" class="on">All</button>
     <button type="button" data-f="steam">Steam</button>
     <button type="button" data-f="user">User installations</button>

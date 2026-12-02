@@ -336,7 +336,7 @@ function configChecker(el) {
 function templateBlock(el, kind) {
   const t = TEMPLATES[kind];
   el.innerHTML = `<details class="tpl"><summary>Show ${esc(t.file)}</summary><pre><code></code></pre></details>
-    <div class="tpl-actions"><button type="button" class="copy" data-a="copy">Copy</button><button type="button" class="copy" data-a="dl">Download ${esc(t.file)}</button></div>`;
+    <div class="tpl-actions"><button type="button" class="btn" data-a="copy">Copy</button><button type="button" class="btn" data-a="dl">Download ${esc(t.file)}</button></div>`;
   el.querySelector("pre code").textContent = t.text;
   el.querySelector('[data-a="copy"]').onclick = async (e) => {
     try { await navigator.clipboard.writeText(t.text); e.target.textContent = "Copied"; } catch { e.target.textContent = "Select it manually"; }

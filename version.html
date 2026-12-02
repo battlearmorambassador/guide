@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -50,7 +51,7 @@
   };
 
   const userPage = (v) => `
-      <p class="sub"><a href="versions.html">← All versions</a></p>
+      <p class="muted small"><a href="versions.html">← All versions</a></p>
       <h1>Downloading ${esc(v.title)} ${esc(v.version)}</h1>
       <p class="muted">User installation · Build <code>${esc(v.build)}</code></p>
       <p>Please note that this is a full game installation provided by a user. It only has the content required to launch in specific configurations:</p>
@@ -80,7 +81,7 @@
     const fixes = hot ? hot.versions.filter((x) => cmpVersion(x, v.version) > 0) : [];
     const range = fixes.length > 1 ? `${fixes[0]} - ${fixes[fixes.length - 1]}` : fixes[0] || "";
     page.innerHTML = `
-      <p class="sub"><a href="versions.html">← All versions</a></p>
+      <p class="muted small"><a href="versions.html">← All versions</a></p>
       <h1>Downloading ${esc(v.title)} ${esc(v.version)}</h1>
       <p class="muted">Build <code>${esc(v.build)}</code> · Manifest <code>${v.manifest}</code></p>
       <div class="box" id="method"></div>
