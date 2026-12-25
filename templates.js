@@ -1,231 +1,67 @@
 "use strict";
 
+const RAW = "https://raw.githubusercontent.com/spaceninjaserver/";
 const TEMPLATES = {
   client: {
-    name: "Client template (bootstrapper)",
     file: "Client Config.json",
-    text: `{
-    "fallback_language": "en",
-    "fallback_languageVO": "en", // only en and zh are supported from U39 onwards
-    "fallback_graphicsDriver": "dx11", // change it depending on your install requirements
-    "fallback_windowMode": -1, // -1 borderless window
-    "fallback_cluster": "public",
-    "language": "en",
-    "server_host": "127.0.0.1", // change it if needed
-    "http_port": 80,
-    "https_port": 443,
-    "secure_connections": false,
-    "autologin": false, // if true, the game will automatically log in with the credentials below (email and hashed password)
-    "autologin_email": "",
-    "autologin_password": "",
-    "high_damage_numbers_patch": false,
-    "simulacrum_blacklisted": true,
-    "simulacrum_whitelisted": true,
-    "pause_always_stops_time": false,
-    "disable_firewall_prompt": true,
-    "ee_log_in_console": false,
-    "skip_mission_start_timer": false,
-    "disable_profanity_filter": false,
-    "logout_on_request_failure": false,
-    "fov_override": 90.0,
-    "forced_profile_dir": "",
-    "auto_start_scripts": [ // you can find those sample scripts in OpenWF/Scripts
-        "samples/Chat Commands.pluto"
-    ],
-    "alternative_loading": false,
-    "save_all_metadata": false,
-    "write_all_metadata_reads_to_console": false,
-    "write_all_metadata_reads_to_ee_log": false,
-    "write_patched_metadata_reads_to_console": false,
-    "write_patched_metadata_reads_to_ee_log": false,
-    "client_http_logging": true,
-    "client_http_port": 6155,
-    "disable_overlay": false,
-    "overlay_compatibility_mode": false,
-    "keep_console_open": false
-}
-`,
+    source: ["spaceninjaserver/warframe-dll", "https://github.com/spaceninjaserver/warframe-dll/blob/HEAD/owf_config.cpp"],
+    notes: {
+      fallback_languageVO: "only en and zh are supported from U39 onwards",
+      fallback_graphicsDriver: "change it depending on your install requirements",
+      fallback_windowMode: "-1 borderless window",
+      server_host: "change it if needed",
+      autologin: "if true, the game will automatically log in with the credentials below (email and hashed password)",
+      auto_start_scripts: "you can find those sample scripts in OpenWF/Scripts",
+    },
+    values: {
+      fallback_language: "en", fallback_languageVO: "en", language: "en", high_damage_numbers_patch: false, logout_on_request_failure: false,
+      simulacrum_blacklisted: true, disable_firewall_prompt: true, fov_override: 90, auto_start_scripts: ["samples/Chat Commands.pluto"], client_http_logging: true,
+    },
+    // The bootstrapper writes Client Config.json from owfConfig::save(): keys in that order, types from owf_config.hpp, defaults from the fallbacks in load().
+    async fetch() {
+      const [cpp, hpp] = await Promise.all(["owf_config.cpp", "owf_config.hpp"].map((f) => getText(RAW + "warframe-dll/HEAD/" + f)));
+      const types = Object.fromEntries([...hpp.matchAll(/inline\s+([\w:]+(?:<[^>]*>)?)\s+(\w+)\s*;/g)].map((m) => [m[2], m[1]]));
+      const empty = (t) => (/string$/.test(t) ? "" : /^bool$/.test(t) ? false : /vector/.test(t) ? [] : 0);
+      const save = cpp.indexOf("owfConfig::save");
+      const defaults = Object.fromEntries([...cpp.slice(0, save).matchAll(/^\s*(\w+) = ("[^"\\]*"|true|false|-?\d+(?:\.\d+)?)f?;/gm)].map((m) => [m[1], JSON.parse(m[2])]));
+      const keys = [...cpp.slice(save).matchAll(/config\.add\("(\w+)"/g)].map((m) => m[1]);
+      if (!keys.length) throw new Error("no keys found");
+      const ref = Object.fromEntries(keys.map((k) => [k, defaults[k] ?? empty(types[k])]));
+      return { ref, text: JSON.stringify(ref, (k, v) => this.values[k] ?? v, 4) + "\n" };
+    },
   },
   server: {
-    name: "Server template (SpaceNinjaServer)",
     file: "config.json",
-    text: `{
-  "database": {
-    "engine": "MongoDB 7.0",
-    "dbPath": "./database"
-  },
-  "logger": {
-    "files": true,
-    "fileLevel": "trace",
-    "consoleLevel": "debug",
-    "format": "%timestamp% [%level%] %message%"
-  },
-  "myAddress": "localhost",
-  "bindAddress": "0.0.0.0",
-  "httpPort": 80,
-  "httpsPort": 443,
-  "httpsCertFile": "static/cert/cert.pem",
-  "httpsKeyFile": "static/cert/key.pem",
-  "ircExecutable": null, // change this to the path of your IRC server executable if you want to run it from here
-  "ircAddress": "%THIS_MACHINE%",
-  "hubExecutable": null, // change this to the path of your Hub server executable if you want to run it from here
-  "hubServers": [
-    {
-      "address": "%THIS_MACHINE%:6952",
-      "regions": ["ASIA", "OCEANIA", "EUROPE", "RUSSIA", "NORTH_AMERICA", "SOUTH_AMERICA"],
-      "dtlsUnsupported": true
-    }
-  ],
-  "noHubDiscrimination": false, // if true, all hub servers will be treated as one, no matter the language, region, or platform
-  "nrsAddresses": [],
-  "dtls": null,
-  "administratorNames": [ // gives you access to admin related features in WebUI
-    "Player1", // change this to your actual username
-    "Player2",
-    "Player3",
-    "Player4"
-  ],
-  "autoCreateAccount": true,
-  "skipTutorial": false,
-  "fallbackBuildLabel": "2013.01.04.10.41/",
-  "fullyStockedVendors": false,
-  "skipClanKeyCrafting": false,
-  "webui": {
-    "enabled": true,
-    "adminOnly": false,
-    "nonAdminPermissions": {
-      "*": true,
-      "addCredits": true,
-      "addPlatinum": true,
-      "addRegalAya": true,
-      "addEndo": true,
-      "addDirac": true,
-      "import": true,
-      "export": true,
-      "toggleCheat": {
-        "*": true,
-        "skipAllDialogue": true
-      }
+    source: ["spaceninjaserver/SpaceNinjaServer", "https://github.com/spaceninjaserver/SpaceNinjaServer/blob/main/config-vanilla.json"],
+    notes: {
+      ircExecutable: "change this to the path of your IRC server executable if you want to run it from here",
+      hubExecutable: "change this to the path of your Hub server executable if you want to run it from here",
+      noHubDiscrimination: "if true, all hub servers will be treated as one, no matter the language, region, or platform",
+      administratorNames: "gives you access to admin related features in WebUI",
+      Player1: "change this to your actual username",
     },
-    "defaultLanguage": "en"
-  },
-  "unfaithfulBugFixes": {
-    "ignore1999LastRegionPlayed": false,
-    "fixXtraCheeseTimer": false,
-    "useAnniversaryTagForOldGoals": true,
-    "giveBreedingGroundsRewardsAtSum": true
-  },
-  "worldState": {
-    "creditBoostMultiplier": 0,
-    "affinityBoostMultiplier": 0,
-    "resourceBoostMultiplier": 0,
-    "resourceBoostAffectsAllPickups": false,
-    "tennoLiveRelay": false,
-    "baroTennoConRelay": false,
-    "baroAlwaysAvailable": false,
-    "baroFullyStocked": false,
-    "baroRelayOverride": 0,
-    "evilBaroStage": 0,
-    "varziaFullyStocked": false,
-    "vanguardVaultRelics": false,
-    "wolfHunt": null,
-    "orphixVenom": false,
-    "longShadow": false,
-    "hallowedFlame": false,
-    "anniversary": null,
-    "hallowedNightmares": false,
-    "hallowedNightmaresRewardsOverride": 0,
-    "naberusNightsOverride": null,
-    "proxyRebellion": false,
-    "proxyRebellionRewardsOverride": 0,
-    "voidCorruption2025Week1": false,
-    "voidCorruption2025Week2": false,
-    "voidCorruption2025Week3": false,
-    "voidCorruption2025Week4": false,
-    "dagathAlerts2026Week1": false,
-    "dagathAlerts2026Week2": false,
-    "dagathAlerts2026Week3": false,
-    "dagathAlerts2026Week4": false,
-    "starDaysAlerts2026Week1": false,
-    "starDaysAlerts2026Week2": false,
-    "starDaysAlerts2026Week3": false,
-    "starDaysAlerts2026Week4": false,
-    "qtccAlerts": false,
-    "destiny2TributeAlert": false,
-    "galleonOfGhouls": 0,
-    "ghoulEmergenceOverride": null,
-    "plagueStarOverride": null,
-    "starDaysOverride": null,
-    "saintPatrickOverride": null,
-    "prideOverride": null,
-    "xmasOverride": null,
-    "lunarNewYear": null,
-    "dogDaysOverride": null,
-    "dogDaysRewardsOverride": null,
-    "operationAtramentum": false,
-    "operationAtramentumProgressOverride": 0,
-    "bellyOfTheBeast": false,
-    "bellyOfTheBeastProgressOverride": 0,
-    "eightClaw": false,
-    "eightClawProgressOverride": 0,
-    "thermiaFracturesOverride": null,
-    "thermiaFracturesProgressOverride": 0,
-    "invasionGrineerCount": 1,
-    "invasionCorpusCount": 1,
-    "invasionOutbreakCount": 2,
-    "invasionGoal": 30000,
-    "invasionSimulatedHours": 36,
-    "invasionSpreadHours": 2,
-    "invasionRestHoursOverride": null,
-    "constructionPctPerDay": 0.75,
-    "constructionPctPerWin": 1,
-    "constructionEventMissions": 30,
-    "constructionEventDays": 4,
-    "relayEventMercuryOverride": "",
-    "relayEventEarthOverride": "",
-    "relayEventSaturnOverride": "",
-    "relayEventPlutoOverride": "",
-    "eidolonOverride": "",
-    "vallisOverride": "",
-    "duviriOverride": "",
-    "nightwaveOverride": "",
-    "nightwaveEpisode": 1,
-    "allTheFissures": "",
-    "classicAlerts": null,
-    "varziaOverride": "",
-    "circuitGameModes": null,
-    "darvoStockMultiplier": 1,
-    "communitySynthesisTarget": 0,
-    "communitySynthesisProgress": 0,
-    "snowdayShowdown": false,
-    "breedingGrounds": false
-  },
-  "serversideQualityOfLife": {
-    "tutorialGivesStanceMods": null,
-    "twentythreeHourMasteryRankCooldown": true,
-    "doubleDailySynthesisEndoReward": true,
-    "tylRegorDropsTwoEquinoxParts": true,
-    "railjackExtraResourceBundlesReward": true,
-    "railjackSteelEssencesReward": true
-  },
-  "inventoryDefaults": {},
-  "tunables": {
-    "useLoginToken": false,
-    "prohibitSkipMissionStartTimer": false,
-    "prohibitDisableProfanityFilter": false,
-    "prohibitFovOverride": false,
-    "prohibitFreecam": false,
-    "prohibitTeleport": false,
-    "prohibitScripts": false,
-    "motd": null
-  },
-  "dev": {
-    "keepVendorsExpired": false
-  }
-}
-`,
+    async fetch() {
+      const text = await getText(RAW + "SpaceNinjaServer/main/config-vanilla.json");
+      const names = ["Player1", "Player2", "Player3", "Player4"].map((n) => `    "${n}"`).join(",\n");
+      return { ref: JSON.parse(text), text: text.replace('"administratorNames": []', `"administratorNames": [\n${names}\n  ]`) };
+    },
   },
 };
+
+async function getText(url) {
+  const r = await fetch(url, { cache: "no-cache" });
+  if (!r.ok) throw new Error(r.status);
+  return r.text();
+}
+
+// Fetches the upstream config once. ref is what the checker compares against, text is the template with our notes at the end of their lines.
+function loadTemplate(kind) {
+  const t = TEMPLATES[kind];
+  return (t.loading ??= t.fetch().then(({ ref, text }) => {
+    for (const [key, note] of Object.entries(t.notes)) text = text.replace(new RegExp(`^\\s*"${key}"[:,].*`, "m"), (line) => `${line} // ${note}`);
+    return Object.assign(t, { ref, text });
+  }).catch((e) => { t.loading = null; throw e; }));
+}
 
 function stripComments(text) {
   let out = "", inStr = false;
@@ -273,7 +109,8 @@ function checkConfig(text, kind) {
     return results;
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) return [{ sev: "error", msg: "The file must contain a single { … } object." }];
-  const tpl = JSON.parse(stripComments(TEMPLATES[kind].text));
+  const tpl = TEMPLATES[kind].ref;
+  if (!tpl) return [{ sev: "info", msg: "The current templates could not be loaded from GitHub, so only the JSON syntax was checked." }];
   const walk = (val, ref, path) => {
     for (const k of Object.keys(val)) {
       const p = path ? path + "." + k : k;
@@ -298,7 +135,7 @@ function checkConfig(text, kind) {
 function detectKind(name, text) {
   if (/client/i.test(name)) return "client";
   const keys = [...stripComments(text).matchAll(/["']?([A-Za-z_][\w*]*)["']?\s*:/g)].map((m) => m[1]);
-  const known = (k) => new Set(stripComments(TEMPLATES[k].text).match(/"[^"]+"(?=\s*:)/g).map((x) => x.slice(1, -1)));
+  const known = (k) => { const set = new Set(), add = (o) => { for (const [x, v] of Object.entries(o || {})) { set.add(x); if (v && typeof v === "object" && !Array.isArray(v)) add(v); } }; add(TEMPLATES[k].ref); return set; };
   const c = keys.filter((x) => known("client").has(x)).length, sv = keys.filter((x) => known("server").has(x)).length;
   if (c === sv) return /^config\b/i.test(name) ? "server" : null;
   return c > sv ? "client" : "server";
@@ -315,12 +152,13 @@ function configChecker(el) {
   const run = async (file) => {
     if (!file) return;
     const text = await file.text();
+    await Promise.allSettled([loadTemplate("client"), loadTemplate("server")]);
     const kind = detectKind(file.name, text);
     const res = checkConfig(text, kind || "client").filter((r) => kind || r.sev === "error");
     const what = kind ? TEMPLATES[kind].file + (kind === "client" ? " (bootstrapper)" : " (SpaceNinjaServer)") : "unknown config type";
     const counts = (s) => res.filter((r) => r.sev === s).length;
     const e = counts("error"), w = counts("warning");
-    const head = e ? `${e} error${e > 1 ? "s" : ""} found` : w ? `Valid JSON, ${w} warning${w > 1 ? "s" : ""}` : "Looks good";
+    const head = e ? `${e} error${e > 1 ? "s" : ""} found` : w ? `Valid JSON, ${w} warning${w > 1 ? "s" : ""}` : TEMPLATES[kind]?.ref ? "Looks good" : "Valid JSON, settings not checked";
     out.innerHTML = `<div class="check-head ${e ? "error" : w ? "warning" : "ok"}">${esc(file.name)}: ${head}<span class="detected">Detected as ${esc(what)}</span></div>` +
       res.map((r) => `<div class="check-row ${r.sev}"><span class="sev">${{ error: "Error", warning: "Warning", info: "Note" }[r.sev]}</span><span>${r.msg}</span></div>`).join("");
   };
@@ -333,10 +171,17 @@ function configChecker(el) {
   el.append(zone, input, out);
 }
 
-function templateBlock(el, kind) {
-  const t = TEMPLATES[kind];
+async function templateBlock(el, kind) {
+  el.innerHTML = '<p class="status"><span class="spinner"></span>Loading the current template…</p>';
+  let t;
+  try { t = await loadTemplate(kind); } catch {
+    t = TEMPLATES[kind];
+    el.innerHTML = `<p class="warn">Could not load the current template. See <a href="${t.source[1]}" target="_blank" rel="noopener">${esc(t.source[0])}</a>.</p>`;
+    return;
+  }
   el.innerHTML = `<details class="tpl"><summary>Show ${esc(t.file)}</summary><pre><code></code></pre></details>
-    <div class="tpl-actions"><button type="button" class="btn" data-a="copy">Copy</button><button type="button" class="btn" data-a="dl">Download ${esc(t.file)}</button></div>`;
+    <div class="tpl-actions"><button type="button" class="btn" data-a="copy">Copy</button><button type="button" class="btn" data-a="dl">Download ${esc(t.file)}</button></div>
+    <p class="muted small">Generated live from <a href="${t.source[1]}" target="_blank" rel="noopener">${esc(t.source[0])}</a>.</p>`;
   el.querySelector("pre code").textContent = t.text;
   el.querySelector('[data-a="copy"]').onclick = async (e) => {
     try { await navigator.clipboard.writeText(t.text); e.target.textContent = "Copied"; } catch { e.target.textContent = "Select it manually"; }
